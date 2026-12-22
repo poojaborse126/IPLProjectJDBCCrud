@@ -1,292 +1,484 @@
+
 package com.test;
 
-
-import java.sql.*;
+import java.util.List;
 import java.util.Scanner;
+
+import org.hibernate.Session;
+import org.hibernate.Transaction;
 
 public class IPLOperations {
 
-    static Scanner sc = new Scanner(System.in);
-
-    static Connection con = DBConnection.getConnection();
+    static Scanner sc;
 
     // Common Display Method
-    public static void display(ResultSet rs) throws Exception {
+    public static void displayPlayer(Player p) {
 
-        boolean found = false;
+        System.out.println("--------------------");
+        System.out.println("Player ID: " + p.getPid());
+        System.out.println("Name: " + p.getName());
+        System.out.println("Team: " + p.getTeam_name());
+        System.out.println("Category: " + p.getCategory());
+        System.out.println("Score: " + p.getScore());
+        System.out.println("Catches: " + p.getCatches());
+        System.out.println("Wickets: " + p.getWickets());
+    }
 
-        while(rs.next()) {
+    // Common List Display Method
+    public static void displayPlayers(List<Player> players) {
 
-            found = true;
-
-            System.out.println("--------------------");
-            System.out.println("Player ID: " + rs.getInt("pid"));
-            System.out.println("Name: " + rs.getString("name"));
-            System.out.println("Team: " + rs.getString("team_name"));
-            System.out.println("Category: " + rs.getString("category"));
-            System.out.println("Score: " + rs.getInt("score"));
-            System.out.println("Catches: " + rs.getInt("catches"));
-            System.out.println("Wickets: " + rs.getInt("wickets"));
+        if (players.isEmpty()) {
+            System.out.println("Record Not Found!");
+            return;
         }
 
-        if(!found) {
-            System.out.println("Record Not Found!");
+        for (Player p : players) {
+            displayPlayer(p);
         }
     }
 
     // 1. Display All Players
-    public static void displayAll() throws Exception {
+    public static void displayAll() {
 
-        Statement st = con.createStatement();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        ResultSet rs = st.executeQuery(
-            "SELECT * FROM Player");
+        try {
+            List<Player> players = session.createQuery(
+                    "from Player", Player.class).list();
 
-        display(rs);
+            displayPlayers(players);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 2. Display Batsman
-    public static void displayBatsman() throws Exception {
+    public static void displayBatsman() {
 
-        Statement st = con.createStatement();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        ResultSet rs = st.executeQuery(
-            "SELECT * FROM Player WHERE category='Batsman'");
+        try {
+            List<Player> players = session.createQuery(
+                    "from Player where category = :category",
+                    Player.class)
+                    .setParameter("category", "Batsman")
+                    .list();
 
-        display(rs);
+            displayPlayers(players);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 3. Display Bowler
-    public static void displayBowler() throws Exception {
+    public static void displayBowler() {
 
-        Statement st = con.createStatement();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        ResultSet rs = st.executeQuery(
-            "SELECT * FROM Player WHERE category='Bowler'");
+        try {
+            List<Player> players = session.createQuery(
+                    "from Player where category = :category",
+                    Player.class)
+                    .setParameter("category", "Bowler")
+                    .list();
 
-        display(rs);
+            displayPlayers(players);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 4. Search Player By ID
-    public static void searchById() throws Exception {
+    public static void searchById() {
 
-        System.out.print("Enter Player ID: ");
-        int id = sc.nextInt();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        PreparedStatement ps = con.prepareStatement(
-            "SELECT * FROM Player WHERE pid=?");
+        try {
+            System.out.print("Enter Player ID: ");
+            int id = sc.nextInt();
 
-        ps.setInt(1, id);
+            Player p = session.get(Player.class, id);
 
-        ResultSet rs = ps.executeQuery();
+            if (p == null) {
+                System.out.println("Record Not Found!");
+            } else {
+                displayPlayer(p);
+            }
 
-        display(rs);
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 5. Search Players By Team
-    public static void searchByTeam() throws Exception {
+    public static void searchByTeam() {
 
-        System.out.print("Enter Team Name: ");
-        String team = sc.next();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        PreparedStatement ps = con.prepareStatement(
-            "SELECT * FROM Player WHERE team_name=?");
+        try {
+            System.out.print("Enter Team Name: ");
+            String team = sc.next();
 
-        ps.setString(1, team);
+            List<Player> players = session.createQuery(
+                    "from Player where team_name = :team",
+                    Player.class)
+                    .setParameter("team", team)
+                    .list();
 
-        ResultSet rs = ps.executeQuery();
+            displayPlayers(players);
 
-        display(rs);
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 6. Highest Score
-    public static void highestScore() throws Exception {
+    public static void highestScore() {
 
-        Statement st = con.createStatement();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        ResultSet rs = st.executeQuery(
-            "SELECT * FROM Player WHERE score=(SELECT MAX(score) FROM Player)");
+        try {
+            List<Player> players = session.createQuery(
+                    "from Player where score = "
+                    + "(select max(score) from Player)",
+                    Player.class)
+                    .list();
 
-        display(rs);
+            displayPlayers(players);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 7. Maximum Wickets
-    public static void maximumWickets() throws Exception {
+    public static void maximumWickets() {
 
-        Statement st = con.createStatement();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        ResultSet rs = st.executeQuery(
-            "SELECT * FROM Player WHERE wickets=(SELECT MAX(wickets) FROM Player)");
+        try {
+            List<Player> players = session.createQuery(
+                    "from Player where wickets = "
+                    + "(select max(wickets) from Player)",
+                    Player.class)
+                    .list();
 
-        display(rs);
+            displayPlayers(players);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 8. Top 5 Players
-    public static void topFive() throws Exception {
+    public static void topFive() {
 
-        Statement st = con.createStatement();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        ResultSet rs = st.executeQuery(
-            "SELECT * FROM Player ORDER BY score DESC LIMIT 5");
+        try {
+            List<Player> players = session.createQuery(
+                    "from Player order by score DESC",
+                    Player.class)
+                    .setMaxResults(5)
+                    .list();
 
-        display(rs);
+            displayPlayers(players);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 9. Update Score
-    public static void updateScore() throws Exception {
+    public static void updateScore() {
 
-        System.out.print("Enter Player ID: ");
-        int id = sc.nextInt();
+        Session session = HibernateUtil.getSessionFactory().openSession();
+        Transaction transaction = null;
 
-        System.out.print("Enter New Score: ");
-        int score = sc.nextInt();
+        try {
+            System.out.print("Enter Player ID: ");
+            int id = sc.nextInt();
 
-        PreparedStatement ps = con.prepareStatement(
-            "UPDATE Player SET score=? WHERE pid=?");
+            Player p = session.get(Player.class, id);
 
-        ps.setInt(1, score);
-        ps.setInt(2, id);
+            if (p == null) {
+                System.out.println("Record Not Found!");
+                return;
+            }
 
-        int i = ps.executeUpdate();
+            transaction = session.beginTransaction();
 
-        System.out.println(i + " Record Updated");
+            System.out.print("Enter New Score: ");
+            int score = sc.nextInt();
+
+            p.setScore(score);
+
+            transaction.commit();
+
+            System.out.println("Record Updated Successfully!");
+
+        } catch (Exception e) {
+
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 10. Update Complete Player Details
-    public static void updatePlayer() throws Exception {
+    public static void updatePlayer() {
 
-        System.out.print("Enter Player ID: ");
-        int id = sc.nextInt();
+        Session session = HibernateUtil.getSessionFactory().openSession();
+        Transaction transaction = null;
 
-        System.out.print("Enter Name: ");
-        String name = sc.next();
+        try {
+            System.out.print("Enter Player ID: ");
+            int id = sc.nextInt();
 
-        System.out.print("Enter Team: ");
-        String team = sc.next();
+            Player p = session.get(Player.class, id);
 
-        System.out.print("Enter Category: ");
-        String category = sc.next();
+            if (p == null) {
+                System.out.println("Record Not Found!");
+                return;
+            }
 
-        System.out.print("Enter Score: ");
-        int score = sc.nextInt();
+            transaction = session.beginTransaction();
 
-        System.out.print("Enter Catches: ");
-        int catches = sc.nextInt();
+            sc.nextLine();
 
-        System.out.print("Enter Wickets: ");
-        int wickets = sc.nextInt();
+            System.out.print("Enter Name: ");
+            String name = sc.nextLine();
 
-        PreparedStatement ps = con.prepareStatement(
-            "UPDATE Player SET name=?,team_name=?,category=?,score=?,catches=?,wickets=? WHERE pid=?");
+            System.out.print("Enter Team: ");
+            String team = sc.nextLine();
 
-        ps.setString(1, name);
-        ps.setString(2, team);
-        ps.setString(3, category);
-        ps.setInt(4, score);
-        ps.setInt(5, catches);
-        ps.setInt(6, wickets);
-        ps.setInt(7, id);
+            System.out.print("Enter Category: ");
+            String category = sc.nextLine();
 
-        int i = ps.executeUpdate();
+            System.out.print("Enter Score: ");
+            int score = sc.nextInt();
 
-        System.out.println(i + " Record Updated");
+            System.out.print("Enter Catches: ");
+            int catches = sc.nextInt();
+
+            System.out.print("Enter Wickets: ");
+            int wickets = sc.nextInt();
+
+            p.setName(name);
+            p.setTeam_name(team);
+            p.setCategory(category);
+            p.setScore(score);
+            p.setCatches(catches);
+            p.setWickets(wickets);
+
+            transaction.commit();
+
+            System.out.println("Player Details Updated Successfully!");
+
+        } catch (Exception e) {
+
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 11. Delete Player
-    public static void deletePlayer() throws Exception {
+    public static void deletePlayer() {
 
-        System.out.print("Enter Player ID: ");
-        int id = sc.nextInt();
+        Session session = HibernateUtil.getSessionFactory().openSession();
+        Transaction transaction = null;
 
-        PreparedStatement ps = con.prepareStatement(
-            "DELETE FROM Player WHERE pid=?");
+        try {
+            System.out.print("Enter Player ID: ");
+            int id = sc.nextInt();
 
-        ps.setInt(1, id);
+            Player p = session.get(Player.class, id);
 
-        int i = ps.executeUpdate();
+            if (p == null) {
+                System.out.println("Record Not Found!");
+                return;
+            }
 
-        System.out.println(i + " Record Deleted");
+            transaction = session.beginTransaction();
+
+            session.delete(p);
+
+            transaction.commit();
+
+            System.out.println("Player Deleted Successfully!");
+
+        } catch (Exception e) {
+
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 12. Insert New Player
-    public static void insertPlayer() throws Exception {
+    public static void insertPlayer() {
 
-        System.out.print("Enter Player ID: ");
-        int id = sc.nextInt();
+        Session session = HibernateUtil.getSessionFactory().openSession();
+        Transaction transaction = null;
 
-        System.out.print("Enter Name: ");
-        String name = sc.next();
+        try {
+            transaction = session.beginTransaction();
 
-        System.out.print("Enter Team: ");
-        String team = sc.next();
+            sc.nextLine(); 
+            System.out.print("Enter Name: ");
+            String name = sc.nextLine();
 
-        System.out.print("Enter Category: ");
-        String category = sc.next();
+            System.out.print("Enter Team: ");
+            String team = sc.nextLine();
 
-        System.out.print("Enter Score: ");
-        int score = sc.nextInt();
+            System.out.print("Enter Category: ");
+            String category = sc.nextLine();
 
-        System.out.print("Enter Catches: ");
-        int catches = sc.nextInt();
+            System.out.print("Enter Score: ");
+            int score = sc.nextInt();
 
-        System.out.print("Enter Wickets: ");
-        int wickets = sc.nextInt();
+            System.out.print("Enter Catches: ");
+            int catches = sc.nextInt();
 
-        PreparedStatement ps = con.prepareStatement(
-            "INSERT INTO Player VALUES(?,?,?,?,?,?,?)");
+            System.out.print("Enter Wickets: ");
+            int wickets = sc.nextInt();
 
-        ps.setInt(1, id);
-        ps.setString(2, name);
-        ps.setString(3, team);
-        ps.setString(4, category);
-        ps.setInt(5, score);
-        ps.setInt(6, catches);
-        ps.setInt(7, wickets);
+            Player p = new Player(
+                    name, team, category,
+                    score, catches, wickets);
 
-        int i = ps.executeUpdate();
+            session.save(p);
 
-        System.out.println(i + " Record Inserted");
+            transaction.commit();
+
+            System.out.println("Player Inserted Successfully!");
+            System.out.println("Generated Player ID: " + p.getPid());
+
+        } catch (Exception e) {
+
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 13. Sort By Name
-    public static void sortByName() throws Exception {
+    public static void sortByName() {
 
-        Statement st = con.createStatement();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        ResultSet rs = st.executeQuery(
-            "SELECT * FROM Player ORDER BY name ASC");
+        try {
+            List<Player> players = session.createQuery(
+                    "from Player order by name ASC",
+                    Player.class)
+                    .list();
 
-        display(rs);
+            displayPlayers(players);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 14. Sort By Score
-    public static void sortByScore() throws Exception {
+    public static void sortByScore() {
 
-        Statement st = con.createStatement();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        ResultSet rs = st.executeQuery(
-            "SELECT * FROM Player ORDER BY score DESC");
+        try {
+            List<Player> players = session.createQuery(
+                    "from Player order by score DESC",
+                    Player.class)
+                    .list();
 
-        display(rs);
+            displayPlayers(players);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 
     // 15. Search By Team And Category
-    public static void searchTeamCategory() throws Exception {
+    public static void searchTeamCategory() {
 
-        System.out.print("Enter Team Name: ");
-        String team = sc.next();
+        Session session = HibernateUtil.getSessionFactory().openSession();
 
-        System.out.print("Enter Category: ");
-        String category = sc.next();
+        try {
+            System.out.print("Enter Team Name: ");
+            String team = sc.next();
 
-        PreparedStatement ps = con.prepareStatement(
-            "SELECT * FROM Player WHERE team_name=? AND category=?");
+            System.out.print("Enter Category: ");
+            String category = sc.next();
 
-        ps.setString(1, team);
-        ps.setString(2, category);
+            List<Player> players = session.createQuery(
+                    "from Player where team_name = :team "
+                    + "and category = :category",
+                    Player.class)
+                    .setParameter("team", team)
+                    .setParameter("category", category)
+                    .list();
 
-        ResultSet rs = ps.executeQuery();
+            displayPlayers(players);
 
-        display(rs);
+        } catch (Exception e) {
+            e.printStackTrace();
+
+        } finally {
+            session.close();
+        }
     }
 }
